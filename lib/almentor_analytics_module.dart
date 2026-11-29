@@ -182,8 +182,10 @@ class AlmentorAnalyticsModule {
     MixPanelSdk.incrementByMixpanel(prop: prop, value: value);
   }
 
-  /// Mixpanel only: links the anonymous ID to [userId] as soon as an account
-  /// exists, before its user data is known (guest checkout). Errors go to
+  /// Mixpanel only: links the anonymous ID to [userId] before its user data
+  /// is known (guest checkout). Call it only once the user has proven they
+  /// own the account (for example after an activation code): under ID merge
+  /// the link cannot be undone. Errors go to
   /// [onError], as for the other calls; so do a blank [userId] and a call
   /// before Mixpanel is initialised, which would otherwise be lost silently.
   Future<void> identifyMixpanelUser(String userId) async {

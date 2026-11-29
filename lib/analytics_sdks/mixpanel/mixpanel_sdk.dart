@@ -31,8 +31,9 @@ class MixPanelSdk {
   }
 
   /// Links this device's anonymous Mixpanel ID to [userId] without sending
-  /// user properties, so events before and after an account is created count
-  /// as one person (`identify` merges them under ID merge, as at log-in).
+  /// user properties, so events before and after it count as one person
+  /// (`identify` merges them under ID merge, as at log-in; it cannot be
+  /// undone).
   static Future<void> identifyUser(String userId) async {
     final distinctId = await _mixPanelSdk?.getDistinctId();
     if (distinctId != userId) await _mixPanelSdk?.identify(userId);
