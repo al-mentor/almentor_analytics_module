@@ -213,27 +213,27 @@ class AlmentorAnalyticsModule {
         await _logUserFirebase(userData);
       }
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
     try {
       // Always called: Meta needs the user type to drop B2B events.
       await MetaSdk.logUser(userData);
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
     try {
       if (allowBrazeEvent && userData.userType == "Consumer") {
         BrazeSdk.logUser(userData);
       }
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
     try {
       if (allowMixpanelEvent) {
         await MixPanelSdk.logUser(userData);
       }
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
 
     submitEvent(

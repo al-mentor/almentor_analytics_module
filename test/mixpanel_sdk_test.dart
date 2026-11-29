@@ -116,6 +116,34 @@ void main() {
     }
   });
 
+  group('AlmentorAnalyticsModule.logUser', () {
+    final originalOnError = AlmentorAnalyticsModule.onError;
+
+    tearDown(() => AlmentorAnalyticsModule.onError = originalOnError);
+
+    test('still sends user_data when identify fails and there is no onError',
+        () async {
+      AlmentorAnalyticsModule.onError = null;
+      failingMethod = 'identify';
+
+      await expectLater(
+        AlmentorAnalyticsModule.instance.logUser(
+          UserData(userId: userId),
+          allowFirebaseEvents: false,
+          allowBrazeEvent: false,
+        ),
+        completes,
+      );
+
+      expect(
+        calls
+            .where((call) => call.method == 'track')
+            .map((call) => (call.arguments as Map)['eventName']),
+        contains('user_data'),
+      );
+    });
+  });
+
   group('logUser', () {
     test('registers the user properties and identifies the user', () async {
       await MixPanelSdk.logUser(UserData(userId: userId));
