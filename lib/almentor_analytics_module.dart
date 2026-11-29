@@ -45,7 +45,8 @@ class AlmentorAnalyticsModule {
       bool prod, Function(Object error, StackTrace stackTrace)? onError) async {
     AlmentorAnalyticsModule.onError = onError;
 
-    intSDK(prod);
+    // Awaited so a caller that awaits init finds Mixpanel ready.
+    await intSDK(prod);
   }
 
   Future<void> intSDK(bool prod) async {

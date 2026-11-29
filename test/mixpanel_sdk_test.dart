@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:almentor_analytics_module/almentor_analytics_module.dart';
 import 'package:almentor_analytics_module/analytics_sdks/mixpanel/mixpanel_sdk.dart';
 import 'package:almentor_analytics_module/analytics_sdks/user_data.dart';
@@ -44,6 +46,42 @@ void main() {
 
   tearDown(() {
     messenger.setMockMethodCallHandler(_mixpanelChannel, null);
+  });
+
+  group('init', () {
+    const brazeChannel = MethodChannel('braze_plugin');
+    final originalOnError = AlmentorAnalyticsModule.onError;
+
+    setUp(() {
+      messenger.setMockMethodCallHandler(brazeChannel, (_) async => null);
+    });
+
+    tearDown(() {
+      messenger.setMockMethodCallHandler(brazeChannel, null);
+      AlmentorAnalyticsModule.onError = originalOnError;
+    });
+
+    test('completes only once Mixpanel is initialised', () async {
+      MixPanelSdk.resetForTesting();
+      final initialized = Completer<void>();
+      messenger.setMockMethodCallHandler(_mixpanelChannel, (call) async {
+        calls.add(call);
+        if (call.method == 'initialize') await initialized.future;
+        return null;
+      });
+
+      var done = false;
+      final init = AlmentorAnalyticsModule.instance
+          .init(false, (_, __) {})
+          .then((_) => done = true);
+      await pumpEventQueue();
+      expect(done, isFalse);
+
+      initialized.complete();
+      await init;
+
+      expect(MixPanelSdk.mixPanelSdk, isNotNull);
+    });
   });
 
   group('identifyMixpanelUser', () {
