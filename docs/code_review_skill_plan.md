@@ -80,11 +80,9 @@ Post inline comments on the exact lines, and use this structure for the review s
 
 For each issue: cite the line, explain the concrete failure (crash in the app, lost or renamed event, personal data exposed, wrong SDK project, stale user identity), and show the fix as a code suggestion. Omit an empty section rather than writing "none". Skip praise and formatting nits that `dart format` and `flutter analyze` already catch.
 
-## Acceptance criteria and test plan (for maintainers)
+## Impact and scope of these instructions
 
-CodeRabbit: this section is for people checking that the instructions above work. Do not apply it when reviewing a PR.
-
-### Impact and scope
+CodeRabbit: use this section when reviewing a PR that changes this file or `.coderabbit.yaml`. It describes that change, not a rule for other PRs.
 
 - Changes only how CodeRabbit reviews PRs in this repo (this file and `.coderabbit.yaml`). No code under `lib/` changes.
 - Public API and app call sites: none. `AlmentorAnalyticsModule`, `EventName`, `MetaEvent` and `UserData` are unchanged, so mobile-almentor, which pulls this repo's `master` by git URL, needs no change.
@@ -94,6 +92,10 @@ CodeRabbit: this section is for people checking that the instructions above work
   - a version / CHANGELOG check (CHANGELOG.md is not maintained)
   - enforcing the merge block through GitHub branch protection or CI
   - the copies of this file in mobile-almentor and almentor_player
+
+## Acceptance criteria and test plan (for maintainers)
+
+CodeRabbit: this section is for people checking that the instructions above work. Do not apply it when reviewing a PR.
 
 ### Acceptance criteria
 
