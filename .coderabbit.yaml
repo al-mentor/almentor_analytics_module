@@ -196,6 +196,9 @@ knowledge_base:
     filePatterns:
       - "**/*plan.md"
       - "README.md"
+      # A string entry scopes a guideline to its own directory (docs/ only); applyTo makes the review instructions govern every reviewed file.
+      - files: "docs/code_review_skill_plan.md"
+        applyTo: "**/*"
 
 chat:
   auto_reply: true

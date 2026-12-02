@@ -84,6 +84,17 @@ For each issue: cite the line, explain the concrete failure (crash in the app, l
 
 CodeRabbit: this section is for people checking that the instructions above work. Do not apply it when reviewing a PR.
 
+### Impact and scope
+
+- Changes only how CodeRabbit reviews PRs in this repo (this file and `.coderabbit.yaml`). No code under `lib/` changes.
+- Public API and app call sites: none. `AlmentorAnalyticsModule`, `EventName`, `MetaEvent` and `UserData` are unchanged, so mobile-almentor, which pulls this repo's `master` by git URL, needs no change.
+- SDK events and production behaviour: none. No event name, parameter, user property or SDK init changes; Firebase, Mixpanel, Braze and Meta receive exactly what they did before.
+- Out of scope:
+  - fixing existing defects these rules would flag (for example the unguarded `eventValue?.removeWhere` in `submitEvent`); they get their own plan and PR
+  - a version / CHANGELOG check (CHANGELOG.md is not maintained)
+  - enforcing the merge block through GitHub branch protection or CI
+  - the copies of this file in mobile-almentor and almentor_player
+
 ### Acceptance criteria
 
 Each criterion passes only if the observed outcome matches exactly; anything else is a fail.
