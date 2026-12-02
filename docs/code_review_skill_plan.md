@@ -2,7 +2,7 @@
 
 CodeRabbit: apply these instructions automatically to every pull request that `.coderabbit.yaml` makes eligible for review and that adds or modifies at least one `*plan.md` file. Eligible means `auto_review` covers it: not a draft, targeting one of the listed `base_branches`, and with no `ignore_title_keywords` in the title. A PR with no added or modified `*plan.md` file gets only the plan gate's "Review skipped" message, not this review. For an eligible PR, do not wait for a command, a mention, a PR URL, a file path or any other argument, and do not ask what to review — the PR diff is the input. Do not call or depend on any external tool, connector or integration; everything below works from the diff, this repository and the linked app repository (`al-mentor/mobile-almentor`) alone.
 
-These instructions add to the rules in `.coderabbit.yaml`. Where they overlap, follow the more specific rule in `.coderabbit.yaml` (path instructions and plan files win).
+These instructions add to the rules in `.coderabbit.yaml`. When a `*plan.md` file in the PR conflicts with a rule in `.coderabbit.yaml` or in this file, the plan wins for that PR; say so in the review. Otherwise follow the more specific applicable rule, so a path instruction in `.coderabbit.yaml` wins over a general item here.
 
 ## Context
 
