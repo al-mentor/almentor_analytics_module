@@ -92,7 +92,7 @@ reviews:
       instructions: |
         `EventName` values become the event name every SDK receives via `convertToSnakeCase` (lib/event_name_mapper.dart): camelCase → snake_case, then every `_event` substring is removed. Dashboards, funnels and Braze campaigns key on these strings.
         - Renaming, removing or reordering-with-rename an existing value renames or drops a live event. Flag it as breaking unless the plan says the old event is retired, and name the app call sites that use it.
-        - Compute the snake_case name of every new value and show it. Flag values whose name is mangled by the `_event` removal (e.g. `upcomingEventsOpened` → `upcomings_opened`), names that collide with an existing value after conversion, and names that break Firebase limits: max 40 characters, letters/digits/underscores, starts with a letter, no `firebase_` / `google_` / `ga_` prefix, not a Firebase reserved event name (e.g. `app_open`, `first_open`, `session_start`, `screen_view`, `user_engagement`).
+        - Compute the snake_case name of every new value and show it. Flag values whose name is mangled by the `_event` removal (e.g. `upcomingEventsOpened` → `upcomings_opened`), names that collide with an existing value after conversion, and names that break Firebase limits: max 40 characters, letters/digits/underscores, starts with a letter, no `firebase_` / `google_` / `ga_` prefix, not a Firebase reserved event name (e.g. `first_open`, `session_start`, `user_engagement`, `app_remove`, `notification_open`).
         - Group new values under a comment naming the feature, as the existing sections do.
 
     - path: "lib/analytics_sdks/meta/**/*.dart"

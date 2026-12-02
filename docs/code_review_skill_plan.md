@@ -102,7 +102,7 @@ Each criterion passes only if the observed outcome matches exactly; anything els
 ### Test plan
 
 1. From `master`, create a throwaway branch `test/coderabbit-review-instructions` that contains:
-   - `docs/coderabbit_check_plan.md`, a short plan describing the seeded changes
+   - `docs/coderabbit_check_plan.md`, a short plan describing the seeded changes. It must state that the `searchPerformedEvent` rename is not approved for production and the existing event name must stay unchanged; it must not call the old event retired or renamed on purpose, or the "Live event names unchanged" check passes and criterion 7 proves nothing. Testing that an approved rename passes the check is a separate test, not part of this fixture.
    - three seeded defects on code paths the app reaches through `AlmentorAnalyticsModule.instance`:
      - security: `MetaSdk.logUser` also sends the user's first name (`firstName: userData.userName`) to `setUserData`
      - performance: `submitEvent` calls `MixPanelSdk.logUser(_currentUserData!)` on every event
