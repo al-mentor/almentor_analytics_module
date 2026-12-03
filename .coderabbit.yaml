@@ -1,0 +1,204 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: "Senior Flutter analytics reviewer (Firebase, Mixpanel, Braze, Meta). Be direct: cite the line, explain the concrete failure (app crash, lost or renamed event, PII leak, wrong SDK project), show the fix. No praise or analyzer nits."
+early_access: false
+
+reviews:
+  profile: assertive
+  request_changes_workflow: true   # lets the "Plan file included" error check block the merge
+  high_level_summary: true
+  review_status: true
+  commit_status: true
+  collapse_walkthrough: false
+  changed_files_summary: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: true
+  suggested_reviewers: true
+  poem: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    base_branches:
+      - master
+      - main
+      - feature/.*
+    ignore_title_keywords:
+      - WIP
+      - "[skip review]"
+
+  path_filters:
+    # Build output, tooling, lockfiles, binaries
+    - "!build/**"
+    - "!coverage/**"
+    - "!.dart_tool/**"
+    - "!.idea/**"
+    - "!pubspec.lock"
+    - "!.flutter-plugins-dependencies"
+    - "!**/.DS_Store"
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        STEP 0 - PLAN GATE (do this before anything else).
+        A plan file is any file whose name ends with `plan.md` (plan.md, feature_plan.md, docs/x_plan.md, ...).
+        Check the list of files added or modified in this PR (deleted files do not count).
+        - If NO file in that list ends with `plan.md`: do NOT review the code. Post no inline comments and no findings.
+          Reply with exactly one short message: "Review skipped: this PR has no plan file. Add or update a file ending with `plan.md` that describes the change, then push or comment `@coderabbitai review`."
+          Stop there.
+        - If at least one file ends with `plan.md`: continue to STEP 1.
+
+        STEP 1 - READ THE PLANS FIRST.
+        Every `*plan.md` file is a binding plan for this work.
+        1. Read every `*plan.md` file added or changed in this PR, and the existing `*plan.md` files in the repo that relate to the touched SDKs or events.
+        2. Extract the scope, decisions, constraints, acceptance criteria and out-of-scope items they state.
+
+        STEP 2 - REVIEW THE CODE AGAINST THE PLANS.
+        - Flag code that contradicts a plan decision or constraint, citing the plan file and section.
+        - List plan items that the PR claims to deliver but does not implement, or implements only partly.
+        - Flag changes outside the plan's scope.
+        - If two plan files disagree, say which ones and where.
+        - Where a plan rule and a rule below in this config differ, the plan wins for this PR; say so in the review.
+        - Then apply the path-specific rules below.
+
+        CONTEXT: this is `almentor_analytics_module`, a Flutter package that wraps Firebase Analytics, Mixpanel, Braze and Meta (Facebook) App Events behind `AlmentorAnalyticsModule.instance`. We maintain it only for the almentor app (https://github.com/al-mentor/mobile-almentor, linked in knowledge_base.linked_repositories), which depends on this repo's default branch by git URL with no ref pin — every merge to `master` ships to the app on its next `pub upgrade`.
+        Before judging a change, look up in mobile-almentor how the app calls the touched API (`submitEvent`, `submitMetaEvent`, `logUser`, `reset`, `init`, `EventName.*`, `MetaEvent.*`, `UserData`; the main entry points are lib/main.dart and lib/core/analytics/analytics_submitter.dart). Report a defect only when the code path is reachable from the app; call latent traps out as such. When a PR changes public API or behaviour, name the app call sites that must change and flag any the PR would break.
+
+    - path: "**/*plan.md"
+      instructions: |
+        This is a plan file and the source of truth for the change. Review it for clarity and completeness: problem, scope, approach, affected SDKs (Firebase / Mixpanel / Braze / Meta), event names and parameters as each SDK will receive them, which users they are sent for (Consumer / Business, prod / non-prod), impact on the app's public API and call sites, test plan, out of scope. Flag missing sections and anything ambiguous that a reviewer cannot verify against code. Check it agrees with the code in the same PR. Don't nitpick prose.
+
+    - path: "lib/**/*.dart"
+      instructions: |
+        Package code: `AlmentorAnalyticsModule` (lib/almentor_analytics_module.dart) fans out to the static SDK wrappers under lib/analytics_sdks/ (firebase calls inline, `MixPanelSdk`, `BrazeSdk`, `MetaSdk`).
+        - Analytics must never crash or block the app. Every SDK call is wrapped in its own try/catch that reports through `AlmentorAnalyticsModule.onError`, so one SDK failing doesn't stop the others. Flag new SDK calls outside such a guard, unawaited futures whose errors escape the guard (use `.catchError(onError)` like `MetaSdk.reset()`), and new `throw`s that reach the app.
+        - `onError` is nullable (`init` accepts null); flag new `onError!` call paths that can run before `init` or with a null handler.
+        - Public API: any change to an exported class, method signature, named parameter, default value (`allowFirebaseEvents` / `allowMixpanelEvent` / `allowBrazeEvent`), `UserData` field or enum is a breaking change for the app. Flag it and name the app call sites that must change.
+        - Prod gating: Meta only sends in prod; Mixpanel switches project token on `prod`. Flag events or user data that would reach a prod SDK project from a non-prod build, and new SDK init that ignores the `prod` flag.
+        - User gating: Braze user data and events are sent only for `Consumer` users; Meta drops all events once a `Business` (B2B) user is identified. Flag changes that send data for Business or unidentified users where the sibling SDK code doesn't, and ordering bugs where an event can be sent before `logUser` sets the user type.
+        - PII: flag any new personal data (email, phone, name, birth date, address, free text the user typed) sent to an SDK as an event parameter, user property or super property, and any new PII field sent to Meta (it receives user id, email and phone only — the name was removed on purpose). Hashing is done by the Meta SDK; don't hash client-side.
+        - `reset()` must clear the user from every SDK that `logUser` identified; flag a new SDK or user field set in `logUser` without a matching clear in `reset()`.
+        - Mixpanel project tokens in `MixPanelSdk.initMixpanelSdk` are public client tokens by design — don't flag them. Do flag any server secret, API secret or service-account key.
+        - Static singletons: new mutable static state needs a `@visibleForTesting` reset like `MetaSdk.resetForTesting()`.
+        - Over-engineering: registries, strategy maps or wrapper classes for 2–3 values; a two-value enum a `bool` covers; new files for a few lines.
+        Do not comment on formatting; `dart format` and `flutter analyze` handle it.
+
+    - path: "lib/events_name.dart"
+      instructions: |
+        `EventName` values become the event name every SDK receives via `convertToSnakeCase` (lib/event_name_mapper.dart): camelCase → snake_case, then every `_event` substring is removed. Dashboards, funnels and Braze campaigns key on these strings.
+        - Renaming, removing or reordering-with-rename an existing value renames or drops a live event. Flag it as breaking unless the plan says the old event is retired, and name the app call sites that use it.
+        - Compute the snake_case name of every new value and show it. Flag values whose name is mangled by the `_event` removal (e.g. `upcomingEventsOpened` → `upcomings_opened`), names that collide with an existing value after conversion, and names that break Firebase limits: max 40 characters, letters/digits/underscores, starts with a letter, no `firebase_` / `google_` / `ga_` prefix, not a Firebase reserved event name (e.g. `first_open`, `session_start`, `user_engagement`, `app_remove`, `notification_open`).
+        - Group new values under a comment naming the feature, as the existing sections do.
+
+    - path: "lib/analytics_sdks/meta/**/*.dart"
+      instructions: |
+        Meta (Facebook) App Events for Ads Manager.
+        - `MetaEvent.fbName` is what Meta receives: use Meta's standard event name (`fb_mobile_*`, see FacebookAppEvents constants) where one exists, otherwise a custom name. Changing an existing `fbName` breaks Ads Manager optimisation and custom conversions — flag it.
+        - A purchase goes through `logPurchase` with `value` and `currency`; other events carry value via `valueToSum` and `fb_currency`. Flag a monetary event that loses its value or currency.
+        - Parameter keys use the `FacebookAppEvents.paramName*` constants where one exists.
+
+    - path: "lib/analytics_sdks/user_data.dart"
+      instructions: |
+        `UserData.toJson()` is sent as Mixpanel super properties and as the `user_data` event to every enabled SDK. Flag new fields that are PII or high-cardinality, and fields renamed in JSON (breaks existing Mixpanel properties).
+
+    - path: "pubspec.yaml"
+      instructions: |
+        - Several SDK versions are pinned on purpose — read the inline comments (e.g. `facebook_app_events` stays on 0.31.x until the app's `flutter_facebook_auth` moves to Facebook SDK 19). Flag a pin change that ignores its comment.
+        - SDK major bumps (firebase_*, braze_plugin, mixpanel_flutter, facebook_app_events) propagate to the app's native build: flag them unless the plan names the app-side changes (minSdk / iOS deployment target, pods, Gradle).
+        - Flag new dependencies (does an existing SDK already cover it?), loosened or removed constraints, and dev-only packages added to `dependencies`.
+
+    - path: "test/**/*.dart"
+      instructions: |
+        flutter_test unit tests. SDK plugins are faked at the MethodChannel boundary (see test/meta_sdk_test.dart: `setMockMethodCallHandler` on the plugin channel, static state cleared in `setUp` via `resetForTesting`).
+        - One behaviour per test, descriptive names, Arrange-Act-Assert. Cover the gating rules (prod / non-prod, Consumer / Business / unidentified user, before and after `reset`), parameter mapping, and error paths; use parameterised loops for repeated scenarios.
+        - New `EventName` values with unusual casing should get a `convertToSnakeCase` case in test/event_name_mapper_test.dart.
+        - Flag tests that pass trivially: no assertions, `skip: true`, loose matchers (`anything`, `isNotNull` where the value is known), or try/catch around the act step.
+        - `pumpEventQueue()` hangs under `testWidgets` — use `tester.idle()` then `tester.pump()`.
+
+    - path: "{.github/workflows/**,.circleci/**}"
+      instructions: |
+        Flag any hard-coded secret, token or API key — they must come from repository/CI secrets. Flag actions pinned to `@main`/`@master` instead of a tag or SHA, and overly broad `permissions`.
+
+    - path: "{docs/**/*.md,README.md}"
+      instructions: |
+        Docs and plans. Check they agree with the code in the same PR (method names, parameters, defaults, gating rules); a public API change should update README.md usage. Don't nitpick prose.
+
+  tools:
+    gitleaks:
+      enabled: true
+    actionlint:
+      enabled: true
+    shellcheck:
+      enabled: true
+    yamllint:
+      enabled: true
+    markdownlint:
+      enabled: false
+    osvScanner:
+      enabled: true
+    github-checks:
+      enabled: true
+    languagetool:
+      enabled: false
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: "Conventional Commits style: type(scope): summary, e.g. feat(meta): add the SubscriptionFailed custom event. Scope is the SDK or area (firebase, mixpanel, braze, meta, events, user). Imperative, lowercase, no trailing period."
+    description:
+      mode: warning
+    docstrings:
+      mode: "off"
+    custom_checks:
+      - name: "Plan file included"
+        mode: error
+        instructions: "Pass only if this PR adds or modifies at least one file whose name ends with plan.md (for example plan.md, feature_plan.md, docs/meta_events_plan.md). Fail otherwise and ask the author to add or update the plan file for this change."
+      - name: "Code matches the plan"
+        mode: warning
+        instructions: "Read every file in this PR whose name ends with plan.md. Fail if the code changes contradict a decision or constraint in those plans, or if an item the plan marks as in scope for this PR is not implemented. List each mismatch with the plan file and section."
+      - name: "Live event names unchanged"
+        mode: warning
+        instructions: "Fail if the PR renames or removes an existing value of the EventName enum in lib/events_name.dart, or changes the fbName of an existing MetaEvent value, unless a plan.md file in the PR states that the old event is retired or renamed on purpose. List each changed event with its old and new name as the SDK receives it."
+      - name: "No new PII to SDKs"
+        mode: warning
+        instructions: "Fail if the PR starts sending a new piece of personal data (email, phone, name, birth date, address, or free text the user typed) to Firebase, Mixpanel, Braze or Meta, as an event parameter, user property, super property or UserData field, unless a plan.md file in the PR names the field and the SDK and says why. List each new field and SDK."
+      - name: "Tests for new logic"
+        mode: warning
+        instructions: "If the PR adds or changes gating, parameter mapping, user identification or reset logic under lib/ (not only new EventName values), there must be an added or updated test under test/. Fail and list the untested files otherwise."
+      - name: "No unrelated reformatting"
+        mode: warning
+        instructions: "Fail if the PR contains files whose only changes are formatting (whitespace, line wrapping, trailing commas) and that are otherwise untouched by the change — dart format should be run on touched files only."
+
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: true
+
+knowledge_base:
+  opt_out: false
+  linked_repositories:
+    - repository: "al-mentor/mobile-almentor"
+      instructions: "The almentor Flutter app — the only consumer of this package. It depends on this repo's default branch by git URL (pubspec.yaml), initialises it in lib/main.dart with `init(isProd && !kDebugMode, onError)` reporting to Crashlytics, and sends most events through lib/core/analytics/analytics_submitter.dart. Use it to see which EventName / MetaEvent values, submitEvent flags, UserData fields and logUser / reset calls the app actually uses, to decide whether a defect is reachable, whether an API or event-name change breaks the app, and what the app must change after this PR."
+  learnings:
+    scope: auto
+  issues:
+    scope: auto
+  pull_requests:
+    scope: auto
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "**/*plan.md"
+      - "README.md"
+      # A string entry scopes a guideline to its own directory (docs/ only); applyTo makes the review instructions govern every reviewed file.
+      - files: "docs/code_review_skill_plan.md"
+        applyTo: "**/*"
+
+chat:
+  auto_reply: true
