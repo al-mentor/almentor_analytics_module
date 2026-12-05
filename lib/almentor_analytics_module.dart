@@ -45,7 +45,8 @@ class AlmentorAnalyticsModule {
       bool prod, Function(Object error, StackTrace stackTrace)? onError) async {
     AlmentorAnalyticsModule.onError = onError;
 
-    intSDK(prod);
+    // Awaited so a caller that awaits init finds Mixpanel ready.
+    await intSDK(prod);
   }
 
   Future<void> intSDK(bool prod) async {
@@ -181,6 +182,27 @@ class AlmentorAnalyticsModule {
   void incrementByMixpanel({required String prop,required double value}){
     MixPanelSdk.incrementByMixpanel(prop: prop, value: value);
   }
+
+  /// Mixpanel only: links the anonymous ID to [userId] before its user data
+  /// is known (guest checkout). Call it only once the user has proven they
+  /// own the account (for example after an activation code): under ID merge
+  /// the link cannot be undone. Errors go to
+  /// [onError], as for the other calls; so do a blank [userId] and a call
+  /// before Mixpanel is initialised, which would otherwise be lost silently.
+  Future<void> identifyMixpanelUser(String userId) async {
+    try {
+      if (userId.trim().isEmpty) {
+        throw ArgumentError.value(userId, 'userId', 'must not be blank');
+      }
+      if (MixPanelSdk.mixPanelSdk == null) {
+        throw StateError('Mixpanel is not initialised');
+      }
+      await MixPanelSdk.identifyUser(userId);
+    } catch (error, stackTrace) {
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
+    }
+  }
+
   Future<void> logUser(
     UserData userData, {
     bool allowFirebaseEvents = true,
@@ -194,27 +216,27 @@ class AlmentorAnalyticsModule {
         await _logUserFirebase(userData);
       }
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
     try {
       // Always called: Meta needs the user type to drop B2B events.
       await MetaSdk.logUser(userData);
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
     try {
       if (allowBrazeEvent && userData.userType == "Consumer") {
         BrazeSdk.logUser(userData);
       }
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
     try {
       if (allowMixpanelEvent) {
         await MixPanelSdk.logUser(userData);
       }
     } catch (error, stackTrace) {
-      AlmentorAnalyticsModule.onError!(error, stackTrace);
+      AlmentorAnalyticsModule.onError?.call(error, stackTrace);
     }
 
     submitEvent(
