@@ -19,5 +19,12 @@ void main() {
         'podcasts_hub_viewed',
       );
     });
+
+    test('sends the course page Download all as download_all_clicked', () {
+      expect(
+        EventName.downloadAllClickedEvent.convertToSnakeCase,
+        'download_all_clicked',
+      );
+    });
   });
 }

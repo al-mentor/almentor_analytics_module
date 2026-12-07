@@ -118,6 +118,10 @@ enum EventName {
   downloadsExpiredEvent,
   expiredDownloadActivatedEvent,
   downloadsErrorEvent,
+
+  /// Sent as `download_all_clicked` when a "Download all" batch is queued
+  /// from the course page.
+  downloadAllClickedEvent,
   searchInitiatedEvent,
   hasPipFeatureEvent,
   pipEnterdEvent,
