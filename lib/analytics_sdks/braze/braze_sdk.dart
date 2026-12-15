@@ -5,6 +5,11 @@ import 'package:almentor_analytics_module/event_name_mapper.dart';
 import 'package:almentor_analytics_module/events_name.dart';
 import 'package:braze_plugin/braze_plugin.dart';
 
+// Braze Banners: the app renders placements with this view, so braze_plugin
+// stays a dependency of this package only.
+export 'package:braze_plugin/braze_plugin.dart'
+    show BrazeBannerView, BrazeBannerDismissEvent;
+
 class BrazeSdk {
   const BrazeSdk._();
 
@@ -17,6 +22,28 @@ class BrazeSdk {
       customConfigs: {replayCallbacksConfigKey: true},
     );
     _braze!.enableSDK();
+  }
+
+  /// Fetches Braze Banners for [placementIds]. Banners are never fetched
+  /// until this runs once; after that Braze refreshes them on each new
+  /// session and on changeUser. Each call spends one of the SDK's refresh
+  /// tokens (5 per session, 1 back every 180 s).
+  static void requestBannersRefresh(List<String> placementIds) {
+    _braze?.requestBannersRefresh(placementIds);
+  }
+
+  /// Writes the language the user picked in the app ('ar' | 'en') to both
+  /// Braze's standard language field and the `user_lang` custom attribute,
+  /// so messages can personalise on either.
+  static void setAppLanguage(String languageCode) {
+    _braze?.setLanguage(languageCode);
+    _braze?.setStringCustomUserAttribute('user_lang', languageCode);
+  }
+
+  /// Sends queued data (e.g. a language change) to Braze now, so a banner
+  /// refresh right after it renders with the new values.
+  static void requestImmediateDataFlush() {
+    _braze?.requestImmediateDataFlush();
   }
 
   static void logUser(UserData userData) {
