@@ -20,6 +20,20 @@ void main() {
       );
     });
 
+    test('sends the guest identity step as guest_checkout_identity_submitted',
+        () {
+      expect(
+        EventName.guestCheckoutIdentitySubmittedEvent.convertToSnakeCase,
+        'guest_checkout_identity_submitted',
+      );
+    });
+
+    test('sends the guest activation as guest_checkout_account_activated', () {
+      expect(
+        EventName.guestCheckoutAccountActivatedEvent.convertToSnakeCase,
+        'guest_checkout_account_activated',
+      );
+    });
     test('sends the course page Download all as download_all_clicked', () {
       expect(
         EventName.downloadAllClickedEvent.convertToSnakeCase,
