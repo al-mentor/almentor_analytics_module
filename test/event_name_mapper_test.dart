@@ -32,6 +32,8 @@ void main() {
       expect(
         EventName.guestCheckoutAccountActivatedEvent.convertToSnakeCase,
         'guest_checkout_account_activated',
+      );
+    });
     test('sends the course page Download all as download_all_clicked', () {
       expect(
         EventName.downloadAllClickedEvent.convertToSnakeCase,
