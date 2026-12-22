@@ -27,7 +27,7 @@ Each new method is a thin static wrapper over the `BrazePlugin` instance, like t
 
 - **Banner refresh.** One call starts banners for the session; after it, Braze refreshes them on each new session and on `changeUser`. Each call spends one of the SDK's refresh tokens (5 per session, 1 back every 180 s), so the app calls it once per launch, not on every language change.
 - **App language.** `setAppLanguage` writes the code to both fields so Braze messages can personalise on either: `language` drives Braze's built-in translations, and `user_lang` is a plain custom attribute that Liquid and segment filters can read.
-- **Flush.** After a language change the app calls `requestImmediateDataFlush`, so the profile is up to date before the next banner fetch.
+- **Flush.** After `setAppLanguage` the app calls `requestImmediateDataFlush`. This only asks the SDK to send its queue now instead of at the next batch: it returns nothing, doesn't report completion, and doesn't wait for Braze to apply the change to the server-side profile, which is what banner translations read. So it shortens the delay but doesn't guarantee the order, and the next banner fetch may still use the old language. There is no verified way to wait for it: in the app, delaying the launch fetch by 3 s and 10 s after the upload didn't help on a fresh install. The accepted behaviour is that the new language shows from the next session's fetch.
 - **Re-export.** `export ... show BrazeBannerView, BrazeBannerDismissEvent` exposes only the two banner types, not the whole plugin.
 
 `braze_plugin` 20 requires Xcode 26 or later for iOS builds.
@@ -54,7 +54,7 @@ No events are added or renamed. No personal data is sent: only a language code a
 - **Dependency:** while this PR is open, mobile-almentor's `feature/braze_banners` pins `ref: feature/braze_banners`; it moves back to `master` once this merges. The bump to `braze_plugin` 20 reaches the app with it, so the app's iOS builds need Xcode 26+, and its iOS pods need `pod update BrazeKit BrazeUI BrazeLocation`.
 - **Call sites, in mobile-almentor (`feature/braze_banners`):**
   - `lib/main.dart`: after `AlmentorAnalyticsModule.instance.init`, `setAppLanguage`, `requestImmediateDataFlush`, then `requestBannersRefresh([BrazeHomeBanner.placementId])`.
-  - `lib/new/views/auth/splash_screen.dart` and `user_info_cubit.dart`: `setAppLanguage` after `logUser`.
+  - `lib/new/views/auth/splash_screen.dart` and `user_info_cubit.dart`: `setAppLanguage` after `logUser`. Order at login: `logUser` calls `changeUser` and then `setLanguage`. Braze refreshes banners on `changeUser` by itself, so that fetch can run before either language write reaches the identified profile, and it uses the language the profile already had (for a returning user, the one written at their last launch or login). The app adds no refresh after `setAppLanguage`: refreshes are rate-limited, the same banner isn't redrawn without forcing it (an extra impression), and the language may still not have reached Braze (see **Flush**). A language that is new to that profile shows from the next session's fetch.
   - `lib/features/profile/presentation/pages/profile_screen.dart`: `setAppLanguage` + `requestImmediateDataFlush` on a language change (no refetch; the ribbon switches language at the next session's fetch).
   - `lib/features/home/presentation/widgets/braze_home_banner.dart`: renders `BrazeBannerView` with `onHeightChanged` and `onDismiss`.
 
