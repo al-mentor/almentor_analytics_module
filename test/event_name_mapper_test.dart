@@ -40,5 +40,25 @@ void main() {
         'download_all_clicked',
       );
     });
+
+    const subscriptionManagementEvents = {
+      EventName.settingsMySubscriptionTappedEvent:
+          'settings_my_subscription_tapped',
+      EventName.subscriptionManagementViewedEvent:
+          'subscription_management_viewed',
+      EventName.subscriptionStoreActionTappedEvent:
+          'subscription_store_action_tapped',
+      EventName.subscriptionResubscribeTappedEvent:
+          'subscription_resubscribe_tapped',
+      EventName.subscriptionContactSupportTappedEvent:
+          'subscription_contact_support_tapped',
+      EventName.subscriptionLoadFailedEvent: 'subscription_load_failed',
+      EventName.subscriptionRetryTappedEvent: 'subscription_retry_tapped',
+    };
+    subscriptionManagementEvents.forEach((event, wireName) {
+      test('sends ${event.name} as $wireName', () {
+        expect(event.convertToSnakeCase, wireName);
+      });
+    });
   });
 }
