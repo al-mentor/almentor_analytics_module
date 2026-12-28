@@ -70,7 +70,11 @@ The app sends all seven through its `AnalyticsSubmitter`. Each SDK receives the 
 
 - **Consumer users.** The app hides the Settings row for B2B users, so they do not reach the page. In this module, `submitEvent` gates only Braze by user type (`Consumer` only); Firebase and Mixpanel have no such gate.
 - **Feature flag.** The app shows the row only when the Remote Config flag `enableSubscriptionManagement` is on. It is off by default.
-- **Prod and non-prod builds.** Firebase sends to the build's own Firebase project. Mixpanel sends to the prod or non-prod project, depending on the `prod` flag given to `init`.
+- **Prod and non-prod builds.** Firebase sends to the build's own Firebase project. Mixpanel sends to the prod or non-prod project, depending on the `prod` flag given to `init`. Braze ignores that flag: its destination is the API key built into the app's native code, chosen by flavor. The `preprod` flavor uses different Braze API keys from `prod` on both platforms, so its events go to the preprod Braze apps:
+  - Android: `com_braze_api_key` in `android/app/src/preprod/res/values/braze.xml`, which overrides the prod key in `src/main`. The `prod` flavor has its own `src/prod/res/values/braze.xml`.
+  - iOS: `brazeApiKey` in `ios/Runner/AppDelegate.swift`, chosen by `#if PROD`. The `*-prod` build configurations define `PROD`; the `*-preprod` ones define `PREPROD` and get the preprod key.
+  - A debug build of the `prod` flavor still sends to the prod Braze apps, so test with the `preprod` flavor.
+  - The repo holds only the keys, not the Braze workspace names. The workspace that owns the preprod keys is confirmed in the Braze dashboard, as part of the test plan.
 
 ## Impact on the app
 
@@ -84,6 +88,11 @@ The app sends all seven through its `AnalyticsSubmitter`. Each SDK receives the 
 - The full package suite passes.
 - In the app, `my_subscription_cubit_test.dart` and `setting_list_view_test.dart` cover the events sent from each call site.
 - Manual, with the flag on: check the events in the non-prod Mixpanel project and in Firebase DebugView.
+- Manual, Braze, on a `preprod` build on both Android and iOS, signed in as a `Consumer` user:
+  1. In the Braze dashboard, find the workspace whose app API keys match the preprod keys above, and check that it is not the prod workspace.
+  2. Tap a store button, then Resubscribe on an account whose subscription has ended.
+  3. Check that `subscription_store_action_tapped` (with `action` and `billing_source`) and `subscription_resubscribe_tapped` (with `billing_source`) arrive in that workspace for the test user, and that neither arrives in the prod workspace.
+  4. Check that the other five events do not arrive in Braze.
 
 ## Out of scope
 
