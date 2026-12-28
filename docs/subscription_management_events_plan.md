@@ -92,7 +92,13 @@ The app sends all seven through its `AnalyticsSubmitter`. Each SDK receives the 
   1. In the Braze dashboard, find the workspace whose app API keys match the preprod keys above, and check that it is not the prod workspace.
   2. Tap a store button, then Resubscribe on an account whose subscription has ended.
   3. Check that `subscription_store_action_tapped` (with `action` and `billing_source`) and `subscription_resubscribe_tapped` (with `billing_source`) arrive in that workspace for the test user, and that neither arrives in the prod workspace.
-  4. Check that the other five events do not arrive in Braze.
+  4. Trigger the other five events, on an account with an active subscription:
+     - With a proxy, make `/subscription-management/user/subscription-details` return a 500. Do this before a fresh app start: once a subscription is loaded, a failed reload is hidden and sends no event. Do not use airplane mode, which shows the offline screen instead.
+     - Open Settings and tap My subscription: `settings_my_subscription_tapped`, then `subscription_load_failed`.
+     - Remove the proxy rule and tap Try again: `subscription_retry_tapped`, then `subscription_management_viewed`.
+     - Tap Contact support: `subscription_contact_support_tapped`.
+  5. Check that each of these five arrives in the non-prod Mixpanel project for the test user. This proves the event was sent.
+  6. Only then, check that none of the five arrives in Braze.
 
 ## Out of scope
 
