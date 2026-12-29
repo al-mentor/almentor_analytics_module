@@ -202,4 +202,13 @@ enum EventName {
   flashcardViewed,
   flashcardFlipped,
   flashcardLockedTapped,
+
+  /// Subscription management
+  settingsMySubscriptionTappedEvent,
+  subscriptionManagementViewedEvent,
+  subscriptionStoreActionTappedEvent,
+  subscriptionResubscribeTappedEvent,
+  subscriptionContactSupportTappedEvent,
+  subscriptionLoadFailedEvent,
+  subscriptionRetryTappedEvent,
 }
